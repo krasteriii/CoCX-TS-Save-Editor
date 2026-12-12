@@ -45,6 +45,8 @@ export interface GameItem {
 	/** Set when the item is tied to an NPC or the story, and why: the editor hides it unless asked. */
 	risky?: string;
 	legendary?: boolean;
+	/** For a transformative item, the races it turns the character into, most first. */
+	races?: string[];
 }
 
 export interface GameData {

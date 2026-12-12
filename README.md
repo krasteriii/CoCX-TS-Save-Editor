@@ -18,7 +18,8 @@ Beyond the numbers, the page edits:
   The game rebuilds a mutation's stat bonuses when it loads the save.
 - **Items**: a browser of every item the game has, by category (melee weapons, armor and clothing, consumables...) and
   type (dagger, mace/hammer, clothing, heavy armor...), with a search, that puts an item in the first empty unlocked
-  slot. Items tied to an NPC or a story event (for example Valeria's goo armor, the Aether twins, Marble's milk) are
+  slot. Consumables can be filtered by the race they turn the character into (Dog: the canine peppers; Cat: whisker
+  fruit...). Items tied to an NPC or a story event (for example Valeria's goo armor, the Aether twins, Marble's milk) are
   hidden unless you ask for them, with a warning: using or equipping one runs that NPC's scenes or changes the story's
   flags, so on a character who hasn't got there it will probably break the save.
 
@@ -49,7 +50,9 @@ It converts upstream with CoCX-TS's converter, starts the converted game in Node
 and item libraries. Super perks are the ones PlayerInfo's super perk menu creates. An item is marked as tied to the story
 when its own code calls an NPC's or a place's scenes outright, or writes a story flag (`flags[kFLAGS...] = ...`); the
 lists at the top of `riskOf` leave out hooks every transformation touches, and `ALWAYS_RISKY` and `NEVER_RISKY` correct
-it by hand. Like `test/saves/Jay.coc`, the names and descriptions in the file are the game's content (see CoCX-TS
+it by hand. A consumable's races are found by trying it: it's used 20 times on fresh human characters, and the races
+whose score rose the most are kept (see the comment above `USES`). Items that need another race first, like Unicorn,
+get none. Like `test/saves/Jay.coc`, the names and descriptions in the file are the game's content (see CoCX-TS
 `NOTICE`), not covered by this repository's code license.
 
 ## Development
