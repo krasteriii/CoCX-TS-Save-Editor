@@ -1,6 +1,7 @@
 /**
- * Types for a decoded CoCX save (.coc file or SharedObject), as Flash's
- * ByteArray.writeObject wrote it in AMF3.
+ * Types for a decoded CoCX save, as Flash wrote it in AMF3: a .coc file
+ * (ByteArray.writeObject of a SaveFile) or a SharedObject slot (whose stored
+ * entry is the SaveData itself, with no `data` wrapper).
  *
  * Based on decoding CoCX-TS test/saves/Jay.coc (CoCX-Xianxia 0.9a.1007, level 102)
  * with CoCX-TS's own ByteArray.readObject. That save has 216 keys under `data`.
@@ -223,7 +224,10 @@ export interface SaveData extends PrimaryStats, EquipmentIds, ItemSlots {
 	[key: string]: unknown;
 }
 
-/** The root object of a .coc file or SharedObject: `{ data: SaveData }`. */
+/**
+ * The root object of a .coc file: `{ data: SaveData }`. A SharedObject slot
+ * (browser localStorage) stores the SaveData directly, without this wrapper.
+ */
 export interface SaveFile {
 	data: SaveData;
 	[key: string]: unknown;
