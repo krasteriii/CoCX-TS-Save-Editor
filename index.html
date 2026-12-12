@@ -25,13 +25,14 @@
 <body>
 <h1>CoCX-TS Save Editor</h1>
 <p>
-	Open a <code>.coc</code> file from the game's <b>Save to File</b>, or a <code>cocx-saves.json</code> backup made with the
-	console snippet below. Edit, then download, and load the result with the game's <b>Load File</b> or the import snippet.
+	Open a save from the game's <b>Save to File</b> (a <code>.coc</code>, or a file with no extension from older builds), or a
+	<code>cocx-saves.json</code> backup made with the console snippet below. Edit, then download, and load the result with the game's <b>Load File</b> or the import snippet.
 	Nothing leaves your browser.
 </p>
 
 <div class="toolbar">
-	<input type="file" id="file" accept=".coc,.json,application/json">
+	<!-- No accept filter: the game's Save to File used to write saves with no extension, which a filter hides. openFile tells saves and backups apart by their first byte. -->
+	<input type="file" id="file">
 </div>
 <p id="error" role="alert"></p>
 

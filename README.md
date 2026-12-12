@@ -4,7 +4,8 @@ A save editor for [CoCX-TS](https://github.com/krasteriii/CoCX-TS), the TypeScri
 
 ## Editor page
 
-`index.html` with `src/app.ts`: open a `.coc` from the game's **Save to File**, edit the character's numbers, core
+`index.html` with `src/app.ts`: open a `.coc` from the game's **Save to File** (older builds of the game saved with no
+extension, and the editor opens those too: it reads the file's contents, not its name), edit the character's numbers, core
 stats and inventory, and download a `.coc` to load with **Load File**. Build it with `npm run build`, which compiles
 `src/` to `dist/`, then serve the folder (for example `npx serve .`) and open `index.html`.
 
