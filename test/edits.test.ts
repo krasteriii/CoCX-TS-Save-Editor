@@ -49,4 +49,6 @@ test("the game data lists perks, super perks, mutations and items, with story it
 	assert.ok(GAME_DATA.items.some((item) => item.category === "weapon" && item.type === "Dagger"));
 	assert.ok(GAME_DATA.items.find((item) => item.id === "GooArmr")?.risky, "Valeria is an NPC");
 	assert.ok(!GAME_DATA.items.find((item) => item.id === "P.Pipe ")?.risky);
+	assert.deepEqual(GAME_DATA.items.find((item) => item.id === "CanineP")?.races, ["Dog"], "a canine pepper turns you into a dog");
+	assert.ok(GAME_DATA.items.find((item) => item.id === "Reptlum")?.races?.includes("Lizard"));
 });

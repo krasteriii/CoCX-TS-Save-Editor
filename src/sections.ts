@@ -185,6 +185,15 @@ export function renderItemBrowser(data: SaveData, onAdd: () => void): HTMLElemen
 		if (count) category.append(new Option(`${label} (${count})`, key));
 	}
 	const type = el("select");
+	// Consumables have no type; they're picked by the race they turn the character into instead.
+	const race = el("select", { title: "Transformative items by the race they turn you into" });
+	const raceCounts = new Map<string, number>();
+	for (const item of GAME_DATA.items) for (const name of item.races ?? []) if (!item.risky) raceCounts.set(name, (raceCounts.get(name) ?? 0) + 1);
+	race.append(
+		new Option("All consumables", ""),
+		new Option(`Transformatives, any race (${GAME_DATA.items.filter((item) => item.races && !item.risky).length})`, "*"),
+		...[...raceCounts].sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => new Option(`${name} (${count})`, name)),
+	);
 	const search = el("input", { type: "search", placeholder: "Search by name, id or description" });
 	const quantity = el("input", { type: "number", min: "1", value: "1", className: "value", title: "How many to add" });
 	const showRisky = el("input", { type: "checkbox" });
@@ -196,9 +205,11 @@ export function renderItemBrowser(data: SaveData, onAdd: () => void): HTMLElemen
 		const types = [...new Set(inCategory().map((item) => item.type).filter(Boolean))].sort();
 		type.replaceChildren(new Option("All types", ""), ...types.map((name) => new Option(name, name)));
 		type.hidden = !types.length;
+		race.hidden = category.value !== "consumable";
 	};
+	const raceMatches = (item: GameItem) => race.hidden || !race.value || (race.value === "*" ? !!item.races : !!item.races?.includes(race.value));
 	const update = () => {
-		const found = inCategory().filter((item) => (!type.value || item.type === type.value) && matches(search.value, item.name, item.short, item.id, item.desc));
+		const found = inCategory().filter((item) => (!type.value || item.type === type.value) && raceMatches(item) && matches(search.value, item.name, item.short, item.id, item.desc));
 		results.replaceChildren(...found.slice(0, MAX_RESULTS).map((item) => itemRow(item)));
 		if (found.length > MAX_RESULTS) results.append(el("li", { className: "more" }, `${found.length - MAX_RESULTS} more: narrow the search or pick a type.`));
 		if (!found.length) results.append(el("li", { className: "more" }, "No item matches."));
@@ -215,7 +226,7 @@ export function renderItemBrowser(data: SaveData, onAdd: () => void): HTMLElemen
 		});
 		const details = el("details", {}, el("summary", {}, "Details"), el("div", { className: "desc" }, item.desc || "(no description)"));
 		return el("li", { className: item.risky ? "risky" : "" },
-			add, " ", el("b", {}, item.short || item.id), ` ${item.name}`, el("small", {}, ` · id ${JSON.stringify(item.id)}${item.type ? ` · ${item.type}` : ""} · ${item.value} gems`),
+			add, " ", el("b", {}, item.short || item.id), ` ${item.name}`, el("small", {}, ` · id ${JSON.stringify(item.id)}${item.type ? ` · ${item.type}` : ""}${item.races ? ` · turns you ${item.races.join(" / ")}` : ""} · ${item.value} gems`),
 			...(item.legendary ? [el("span", { className: "tag" }, "Legendary")] : []),
 			...(item.risky ? [el("div", { className: "warning" }, `Tied to the story: ${item.risky}.`)] : []),
 			details);
@@ -226,6 +237,7 @@ export function renderItemBrowser(data: SaveData, onAdd: () => void): HTMLElemen
 		update();
 	});
 	type.addEventListener("change", update);
+	race.addEventListener("change", update);
 	search.addEventListener("input", update);
 	showRisky.addEventListener("change", () => {
 		if (showRisky.checked && !confirm(RISK_WARNING)) showRisky.checked = false;
@@ -237,7 +249,7 @@ export function renderItemBrowser(data: SaveData, onAdd: () => void): HTMLElemen
 
 	const riskyCount = GAME_DATA.items.filter((item) => item.risky).length;
 	section.append(
-		el("div", { className: "toolbar" }, category, type, search, el("label", { className: "inline" }, "Quantity ", quantity)),
+		el("div", { className: "toolbar" }, category, type, race, search, el("label", { className: "inline" }, "Quantity ", quantity)),
 		el("label", { className: "inline danger" }, showRisky, ` Show ${riskyCount} items tied to NPCs or story events (the save will probably break)`),
 		status,
 		results,

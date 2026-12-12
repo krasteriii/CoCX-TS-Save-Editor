@@ -33,6 +33,8 @@ const { convertFile, EMBEDDED_FILES_MODULE, embeddedFilesModule, LOAD_ORDER_MODU
 const dir = mkdtempSync(join(tmpdir(), "cocx-editor-data-"));
 let game: any;
 let coc: any;
+/** The game's own AS3 helpers, for its ByteArray. */
+let as3: any;
 try {
 	const corpus = loadUpstream(upstream);
 	const reachable = corpus.reachableFrom(ENTRY_POINT);
@@ -53,6 +55,7 @@ try {
 		EMBEDDED_FILES.filter(([path]: [string]) => !/\.(ttf|otf)$/i.test(path)),
 	);
 	game = await import(pathToFileURL(join(dir, LOAD_ORDER_MODULE)).href);
+	as3 = await import(pathToFileURL(join(dir, "as3/builtins.ts")).href);
 	// The item libraries are built by CoC's constructor, so the game has to start, up to its main menu.
 	new flash.Stage(1420, 800).createRoot(game.CoC);
 	coc = game.CoC.instance;
@@ -240,6 +243,72 @@ for (const item of game.ItemType.getItemLibrary().values()) {
 	if (item.tags?.Legendary) entry.legendary = true;
 	items.push(entry);
 }
+// --- Which race each transformative item turns the character into ------------------------------------------------
+
+/**
+ * Found by trying them: each consumable is used 20 times on a fresh human (twice as a woman, twice as a man, with a
+ * seeded Math.random so the result is the same on every run), and the races whose score rose the most are its races.
+ * A race counts when its score rose by at least MIN_RACE_GAIN on average and by at least 70% of the top race's rise,
+ * which keeps races that only share a body part out. The fresh character lives in Jay's world (test/saves/Jay.coc):
+ * some transformations read the game's state, which a new game wouldn't have set up yet.
+ *
+ * Items that need another race first (Unicorn, Alicorn...) find none from a human, and are left without races.
+ */
+const USES = 20;
+const MIN_RACE_GAIN = 4;
+{
+	const jay = new as3.ByteArray();
+	for (const byte of readFileSync(new URL("../test/saves/Jay.coc", import.meta.url))) jay.writeByte(byte);
+	jay.position = 0;
+	coc.saves.loadGameObject(jay.readObject());
+	let seed = 1;
+	Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+	const races: any[] = game.Races.AllEnabledRaces;
+	const scores = (player: any) => races.map((race) => {
+		try {
+			return player.racialScore(race);
+		}
+		catch {
+			return 0;
+		}
+	});
+	const byId = new Map(items.map((entry) => [entry.id, entry]));
+	for (const item of game.ItemType.getItemLibrary().values()) {
+		const entry = byId.get(item.id);
+		if (entry?.category !== "consumable") continue;
+		const gain = races.map(() => 0);
+		for (let trial = 0; trial < 4; trial++) {
+			const player = new game.Player();
+			if (trial % 2) {
+				player.createBreastRow(3);
+				player.createVagina();
+			}
+			else {
+				player.createBreastRow(0);
+				player.createCock();
+				player.balls = 2;
+				player.ballSize = 1;
+			}
+			coc.player = player;
+			const before = scores(player);
+			try {
+				for (let use = 0; use < USES; use++) item.useItem();
+			}
+			catch {
+				// What it did before failing still counts.
+			}
+			scores(player).forEach((score, i) => (gain[i] += (score - before[i]) / 4));
+		}
+		const top = Math.max(...gain);
+		if (top < MIN_RACE_GAIN) continue;
+		entry.races = races.map((race, i) => [race.name as string, gain[i]] as const)
+			.filter(([, rise]) => rise >= top * 0.7)
+			.sort((a, b) => b[1] - a[1])
+			.slice(0, 4)
+			.map(([name]) => name);
+	}
+}
+
 items.sort((a, b) => a.category.localeCompare(b.category) || a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
 
 const data: GameData = {
