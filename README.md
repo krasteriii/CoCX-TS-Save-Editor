@@ -2,6 +2,19 @@
 
 A save editor for [CoCX-TS](https://github.com/krasteriii/CoCX-TS), the TypeScript port of CoCX.
 
+## Editor page
+
+`index.html` with `src/app.ts`: open a `.coc` from the game's **Save to File**, edit the character's numbers, core
+stats and inventory, and download a `.coc` to load with **Load File**. Build it with `npm run build`, which compiles
+`src/` to `dist/`, then serve the folder (for example `npx serve .`) and open `index.html`.
+
+The game keeps its slots in its own page's `localStorage`, which the editor can't read from another address. The page
+has two console snippets to paste into the game's tab: one exports every slot to `cocx-saves.json`, which the editor
+also opens and saves, and one imports that file back.
+
+Core stats are edited in `data.stats`: the game loads str, tou, spe, int, wis and lib from there and ignores the
+top-level copies.
+
 ## Save file codec
 
 `src/codec.ts` reads and writes saves in AMF3, the format Flash's `ByteArray.writeObject` writes and CoCX-TS keeps:
@@ -21,6 +34,7 @@ Needs Node 22.18 or later, which runs the `.ts` files directly.
 npm install
 npm test
 npm run typecheck
+npm run build
 ```
 
 `test/saves/Jay.coc` is a save the Flash game wrote, copied from CoCX-TS `test/saves/`. It isn't covered by this
