@@ -64,9 +64,68 @@ export interface KeyItemProps {
 }
 export type KeyItem = AmfArray<KeyItemProps>;
 
-/** The eight core stats, in the order the game shows them. */
+/**
+ * The eight core stats, in the order the game shows them, by their top-level
+ * key in SaveData.
+ *
+ * Careful: the game writes all eight at the top level, but on load it reads only
+ * `sens` and `cor` from there. str, tou, spe, inte, wis and lib are rebuilt from
+ * `data.stats` (see STAT_STORE_KEYS and PrimaryStatStore), so editing `data.str`
+ * alone changes nothing in game. Edit `data.stats.str.core.value` (and/or
+ * `train.value`) instead, and keep the top-level copy in step for display.
+ */
 export const PRIMARY_STATS = ["str", "tou", "spe", "inte", "wis", "lib", "sens", "cor"] as const;
 export type PrimaryStat = (typeof PRIMARY_STATS)[number];
+
+/** The stats the game loads from `data.stats` instead of the top level. */
+export type StoredStat = "str" | "tou" | "spe" | "inte" | "wis" | "lib";
+/** The key each stored stat has under `data.stats`. Intelligence is "int" there, "inte" at the top level. */
+export const STAT_STORE_KEYS = {
+	str: "str",
+	tou: "tou",
+	spe: "spe",
+	inte: "int",
+	wis: "wis",
+	lib: "lib",
+} as const satisfies Record<StoredStat, string>;
+export type StatStoreKey = (typeof STAT_STORE_KEYS)[StoredStat];
+
+/** Display options of a buff, as the game saves them. */
+export interface BuffOptions {
+	text: string;
+	show: boolean;
+	save: boolean;
+	rate: number;
+	tick: number;
+}
+/** One buff on a stat: [amount, tag, options], e.g. [10, "EzekielBlessing", {...}]. */
+export type BuffEntry = [value: number, tag: string, options: BuffOptions];
+/** A list of buffs. `effects` decodes as a plain array of BuffEntry. */
+export interface BuffList {
+	effects: BuffEntry[];
+}
+
+/**
+ * How a core stat is stored under `data.stats` (Jay.coc: stats.str is
+ * core 0, train 80, plus bonus and mult buffs). The effective stat the game
+ * shows is derived from these, which is why the top-level number is ignored on load.
+ */
+export interface PrimaryStatStore {
+	/** Base value, raised by race and transformations. */
+	core: { value: number };
+	/** Value gained by training. */
+	train: { value: number };
+	/** Flat buffs. */
+	bonus: BuffList;
+	/** Multiplier buffs. */
+	mult: BuffList;
+}
+
+/**
+ * `data.stats`: 62 entries in Jay.coc. The six core stats are typed; the rest
+ * (buff lists such as sens, maxhp_perlevel, res_acid, spellpower...) are kept raw.
+ */
+export type StatsStore = { [K in StatStoreKey]: PrimaryStatStore } & { [key: string]: unknown };
 
 /** Number of inventory slots a save holds: itemSlot1 .. itemSlot50. */
 export const ITEM_SLOT_COUNT = 50;
@@ -140,6 +199,9 @@ export interface SaveData extends PrimaryStats, EquipmentIds, ItemSlots {
 	days: number;
 	hours: number;
 	minutes: number;
+
+	/** Where the game really loads str, tou, spe, int, wis and lib from. See PRIMARY_STATS. */
+	stats: StatsStore;
 
 	perks: Perk[];
 	statusAffects: StatusAffect[];
