@@ -6,8 +6,9 @@ A save editor for [CoCX-TS](https://github.com/krasteriii/CoCX-TS), the TypeScri
 
 `index.html` with `src/app.ts`: open a `.coc` from the game's **Save to File** (older builds of the game saved with no
 extension, and the editor opens those too: it reads the file's contents, not its name), edit the character's numbers, core
-stats and inventory, and download a `.coc` to load with **Load File**. Build it with `npm run build`, which compiles
-`src/` to `dist/`, then serve the folder (for example `npx serve .`) and open `index.html`.
+stats and inventory, and download a `.coc` to load with **Load File**. Build it with `npm run build`, which bundles
+`src/` into `dist/app.js`, then open `index.html`, by double-clicking it or from a server (for example `npx serve .`).
+Until it's built, the page says so.
 
 The game keeps its slots in its own page's `localStorage`, which the editor can't read from another address. The page
 has two console snippets to paste into the game's tab: one exports every slot to `cocx-saves.json`, which the editor

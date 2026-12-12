@@ -34,7 +34,8 @@
 	<!-- No accept filter: the game's Save to File used to write saves with no extension, which a filter hides. openFile tells saves and backups apart by their first byte. -->
 	<input type="file" id="file">
 </div>
-<p id="error" role="alert"></p>
+<p id="error" role="alert">The editor's script didn't load, so opening a file does nothing. Run <code>npm install</code> and
+	<code>npm run build</code> in the editor's folder, which writes <code>dist/app.js</code>, then reload this page.</p>
 
 <main id="editor" hidden>
 	<div class="toolbar">
@@ -91,6 +92,7 @@
 })();</pre>
 </details>
 
-<script type="module" src="./dist/app.js"></script>
+<!-- A classic script, not a module: browsers refuse modules on a page opened as a file, which left the editor dead. -->
+<script src="./dist/app.js"></script>
 </body>
 </html>
