@@ -14,6 +14,7 @@ import {
 	STAT_STORE_KEYS,
 	type StoredStat,
 } from "./save-schema.ts";
+import { ITEMS_BY_ID, renderItemBrowser, renderMutations, renderPerks } from "./sections.ts";
 
 /** What the console snippet's export downloads: each SharedObject's localStorage entry, keyed as the game keys it. */
 interface LocalStorageBackup {
@@ -195,7 +196,7 @@ function renderStats(data: SaveData): HTMLElement {
 
 function renderInventory(data: SaveData): HTMLElement {
 	const table = document.createElement("table");
-	table.innerHTML = "<thead><tr><th>#</th><th>Item id</th><th>Quantity</th><th>Unlocked</th><th></th></tr></thead>";
+	table.innerHTML = "<thead><tr><th>#</th><th>Item id</th><th>Item</th><th>Quantity</th><th>Unlocked</th><th></th></tr></thead>";
 	const body = table.createTBody();
 	for (let n = 1; n <= ITEM_SLOT_COUNT; n++) {
 		const slot = data[itemSlotKey(n)] as ItemSlot | undefined;
@@ -209,9 +210,19 @@ function renderInventory(data: SaveData): HTMLElement {
 		const quantity = Object.assign(document.createElement("input"), { type: "number", min: "0", value: String(slot.quantity) });
 		const unlocked = Object.assign(document.createElement("input"), { type: "checkbox", checked: !!slot.unlocked });
 		const clear = Object.assign(document.createElement("button"), { type: "button", textContent: "Empty" });
+		const name = document.createElement("span");
+		const describe = () => {
+			const item = ITEMS_BY_ID.get(slot.id);
+			name.textContent = slot.id === EMPTY_ITEM_ID ? "" : item ? item.name : "Unknown id";
+			name.title = item?.desc ?? "";
+			name.className = item?.risky ? "warning" : "";
+		};
+		describe();
 		id.addEventListener("change", () => {
-			slot.id = id.value.trim() || EMPTY_ITEM_ID;
+			// Ids keep their spaces: some, like "P.Pipe ", end with one.
+			slot.id = id.value.trim() ? id.value : EMPTY_ITEM_ID;
 			id.value = slot.id;
+			describe();
 		});
 		quantity.addEventListener("change", () => {
 			const value = Math.trunc(Number(quantity.value));
@@ -223,15 +234,17 @@ function renderInventory(data: SaveData): HTMLElement {
 			slot.id = id.value = EMPTY_ITEM_ID;
 			slot.quantity = 0;
 			quantity.value = "0";
+			describe();
 		});
-		for (const control of [id, quantity, unlocked, clear]) row.insertCell().append(control);
+		for (const control of [id, name, quantity, unlocked, clear]) row.insertCell().append(control);
 	}
 	return table;
 }
 
-/** Offers every item id the save already uses, so a typo stands out. */
+/** Offers every item id the game has (except those tied to the story) and every id the save already uses. */
 function renderItemIds(data: SaveData): HTMLDataListElement {
 	const ids = new Set<string>();
+	for (const item of ITEMS_BY_ID.values()) if (!item.risky) ids.add(item.id);
 	for (let n = 1; n <= ITEM_SLOT_COUNT; n++) {
 		const id = (data[itemSlotKey(n)] as ItemSlot | undefined)?.id;
 		if (id) ids.add(id);
@@ -241,7 +254,7 @@ function renderItemIds(data: SaveData): HTMLDataListElement {
 		if (Array.isArray(slots)) for (const slot of slots) if (typeof slot?.id === "string") ids.add(slot.id);
 	}
 	const list = Object.assign(document.createElement("datalist"), { id: "item-ids" });
-	list.append(...[...ids].sort().map((id) => new Option(id)));
+	list.append(...[...ids].sort().map((id) => new Option(ITEMS_BY_ID.get(id)?.name ?? "", id)));
 	return list;
 }
 
@@ -258,7 +271,12 @@ function render(): void {
 	$("download-backup").hidden = opened.kind !== "backup";
 	if (opened.kind === "backup") $<HTMLSelectElement>("slot").value = opened.key;
 	$("stats").replaceChildren(renderStats(data));
-	$("inventory").replaceChildren(renderInventory(data), renderItemIds(data));
+	$("perks").replaceChildren(renderPerks(data));
+	$("mutations").replaceChildren(renderMutations(data));
+	const redrawInventory = () => $("inventory").replaceChildren(renderInventory(data), renderItemIds(data));
+	redrawInventory();
+	// Adding an item redraws only the inventory table, so the browser keeps its search.
+	$("item-browser").replaceChildren(renderItemBrowser(data, redrawInventory));
 }
 
 function download(bytes: BlobPart, name: string, type: string): void {

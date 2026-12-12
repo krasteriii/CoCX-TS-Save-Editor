@@ -20,6 +20,30 @@
 	#error { color: #d33; white-space: pre-wrap; }
 	pre { overflow-x: auto; padding: .5rem; background: #8882; font-size: .8rem; }
 	details { margin: 1rem 0; }
+	h3 { font-size: 1.05rem; margin: 1.2rem 0 .4rem; }
+	small, .note, .reqs { color: #888; }
+	.note { font-size: .85rem; }
+	input.value { width: 5rem; }
+	input[type=search] { flex: 1; min-width: 14rem; }
+	label.inline { display: inline-flex; gap: .3rem; align-items: center; margin: .3rem 0; }
+	.results { list-style: none; padding: 0; margin: .5rem 0; max-height: 28rem; overflow-y: auto; border: 1px solid #8884; }
+	.results li { padding: .35rem .5rem; border-bottom: 1px solid #8882; }
+	.results li.more { color: #888; font-style: italic; }
+	.results details { margin: .2rem 0 0; }
+	.desc { font-size: .85rem; white-space: pre-line; }
+	.reqs { font-size: .8rem; }
+	.tag { margin-left: .4rem; padding: 0 .3rem; border-radius: 3px; background: #c90; color: #000; font-size: .75rem; }
+	.warning, .danger { color: #d33; }
+	li.risky { background: #d331; }
+	.scroll { max-height: 28rem; overflow-y: auto; border: 1px solid #8884; }
+	.scroll thead th { position: sticky; top: 0; background: Canvas; }
+	table.perks td:nth-child(2) { white-space: nowrap; }
+	table.perks input.value { width: 4.5rem; }
+	.status { min-height: 1.2em; margin: .3rem 0; }
+	.mutations fieldset { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+	label.mutation { display: grid; grid-template-columns: 1fr auto; gap: .2rem .5rem; font-size: .9rem; }
+	label.mutation .desc { grid-column: 1 / -1; color: #888; }
+	label.mutation select { align-self: start; }
 </style>
 </head>
 <body>
@@ -46,7 +70,14 @@
 	</div>
 	<h2>Stats</h2>
 	<div id="stats"></div>
+	<h2>Perks and super perks</h2>
+	<div id="perks"></div>
+	<h2>Mutations</h2>
+	<div id="mutations"></div>
 	<h2>Inventory</h2>
+	<h3>Find items to add</h3>
+	<div id="item-browser"></div>
+	<h3>Slots</h3>
 	<div id="inventory"></div>
 </main>
 
