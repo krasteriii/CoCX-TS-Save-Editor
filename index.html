@@ -18,20 +18,43 @@
 	td input[type=number] { width: 6rem; }
 	.toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
 	#error { color: #d33; white-space: pre-wrap; }
-	pre { overflow-x: auto; padding: .5rem; background: #8882; font-size: .8rem; }
 	details { margin: 1rem 0; }
+	h3 { font-size: 1.05rem; margin: 1.2rem 0 .4rem; }
+	small, .note, .reqs { color: #888; }
+	.note { font-size: .85rem; }
+	input.value { width: 5rem; }
+	input[type=search] { flex: 1; min-width: 14rem; }
+	label.inline { display: inline-flex; gap: .3rem; align-items: center; margin: .3rem 0; }
+	.results { list-style: none; padding: 0; margin: .5rem 0; max-height: 28rem; overflow-y: auto; border: 1px solid #8884; }
+	.results li { padding: .35rem .5rem; border-bottom: 1px solid #8882; }
+	.results li.more { color: #888; font-style: italic; }
+	.results details { margin: .2rem 0 0; }
+	.desc { font-size: .85rem; white-space: pre-line; }
+	.reqs { font-size: .8rem; }
+	.tag { margin-left: .4rem; padding: 0 .3rem; border-radius: 3px; background: #c90; color: #000; font-size: .75rem; }
+	.warning, .danger { color: #d33; }
+	li.risky { background: #d331; }
+	.scroll { max-height: 28rem; overflow-y: auto; border: 1px solid #8884; }
+	.scroll thead th { position: sticky; top: 0; background: Canvas; }
+	table.perks td:nth-child(2) { white-space: nowrap; }
+	table.perks input.value { width: 4.5rem; }
+	.status { min-height: 1.2em; margin: .3rem 0; }
+	.mutations fieldset { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+	label.mutation { display: grid; grid-template-columns: 1fr auto; gap: .2rem .5rem; font-size: .9rem; }
+	label.mutation .desc { grid-column: 1 / -1; color: #888; }
+	label.mutation select { align-self: start; }
 </style>
 </head>
 <body>
 <h1>CoCX-TS Save Editor</h1>
 <p>
-	Open a save from the game's <b>Save to File</b> (a <code>.coc</code>, or a file with no extension from older builds), or a
-	<code>cocx-saves.json</code> backup made with the console snippet below. Edit, then download, and load the result with the game's <b>Load File</b> or the import snippet.
+	Open a save from the game's <b>Save to File</b> (a <code>.coc</code>, or a file with no extension from older builds). Edit,
+	then download, and load the result with the game's <b>Load File</b>.
 	Nothing leaves your browser.
 </p>
 
 <div class="toolbar">
-	<!-- No accept filter: the game's Save to File used to write saves with no extension, which a filter hides. openFile tells saves and backups apart by their first byte. -->
+	<!-- No accept filter: the game's Save to File used to write saves with no extension, which a filter hides. -->
 	<input type="file" id="file">
 </div>
 <p id="error" role="alert">The editor's script didn't load, so opening a file does nothing. Run <code>npm install</code> and
@@ -40,57 +63,20 @@
 <main id="editor" hidden>
 	<div class="toolbar">
 		<strong id="file-name"></strong>
-		<label id="slot-row" hidden>Slot <select id="slot"></select></label>
 		<button type="button" id="download-coc">Download .coc</button>
-		<button type="button" id="download-backup" hidden>Download backup (.json)</button>
 	</div>
 	<h2>Stats</h2>
 	<div id="stats"></div>
+	<h2>Perks and super perks</h2>
+	<div id="perks"></div>
+	<h2>Mutations</h2>
+	<div id="mutations"></div>
 	<h2>Inventory</h2>
+	<h3>Find items to add</h3>
+	<div id="item-browser"></div>
+	<h3>Slots</h3>
 	<div id="inventory"></div>
 </main>
-
-<details>
-	<summary>Moving saves out of and into the game's browser storage</summary>
-	<p>
-		The game keeps its save slots in its own page's <code>localStorage</code>, which this page can't read from another
-		address. For one character, the game's own <b>Save to File</b> and <b>Load File</b> are simplest. To move every
-		slot at once, open the game, press F12, and paste a snippet into the Console.
-	</p>
-	<p><b>Export</b> downloads <code>cocx-saves.json</code> with every slot, plus achievements and settings.
-		<button type="button" data-copy="export-snippet">Copy</button></p>
-<pre id="export-snippet">(() => {
-  const saves = {};
-  for (let i = 0; i &lt; localStorage.length; i++) {
-    const key = localStorage.key(i);
-    try { if (JSON.parse(key).length !== 2) continue; } catch { continue; }
-    saves[key] = localStorage.getItem(key);
-  }
-  const json = JSON.stringify({ format: "cocx-ts-localstorage", version: 1, saves });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-  link.download = "cocx-saves.json";
-  link.click();
-  console.log(`Exported ${Object.keys(saves).length} entries.`);
-})();</pre>
-	<p><b>Import</b> asks for a <code>cocx-saves.json</code>, writes every slot in it over the game's, and reloads the
-		game. Progress you haven't saved is lost, and slots that aren't in the file are kept.
-		<button type="button" data-copy="import-snippet">Copy</button></p>
-<pre id="import-snippet">(() => {
-  const picker = document.createElement("input");
-  picker.type = "file";
-  picker.accept = ".json,application/json";
-  picker.onchange = async () => {
-    const backup = JSON.parse(await picker.files[0].text());
-    if (backup.format !== "cocx-ts-localstorage") throw new Error("Not a CoCX-TS save backup");
-    // The game stores what it has in memory when the page is hidden, which would undo the import on reload.
-    window.addEventListener("visibilitychange", (event) => event.stopImmediatePropagation(), true);
-    for (const [key, text] of Object.entries(backup.saves)) localStorage.setItem(key, text);
-    location.reload();
-  };
-  picker.click();
-})();</pre>
-</details>
 
 <!-- A classic script, not a module: browsers refuse modules on a page opened as a file, which left the editor dead. -->
 <script src="./dist/app.js"></script>
