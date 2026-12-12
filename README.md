@@ -10,10 +10,6 @@ stats and inventory, and download a `.coc` to load with **Load File**. Build it 
 `src/` into `dist/app.js`, then open `index.html`, by double-clicking it or from a server (for example `npx serve .`).
 Until it's built, the page says so.
 
-The game keeps its slots in its own page's `localStorage`, which the editor can't read from another address. The page
-has two console snippets to paste into the game's tab: one exports every slot to `cocx-saves.json`, which the editor
-also opens and saves, and one imports that file back.
-
 Beyond the numbers, the page edits:
 
 - **Perks and super perks**: the character's perks with their four values, and a search to add any perk the game has,

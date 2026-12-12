@@ -1,9 +1,9 @@
 /**
- * The editor page: open a .coc (or a localStorage backup made with the console snippet), edit the character's stats
+ * The editor page: open a .coc from the game's Save to File, edit the character's stats
  * and inventory, and download the result. Everything else in the save passes through untouched: the page edits the
  * decoded object in place and encodes that same object again.
  */
-import { decode, decodeStorage, encode, encodeStorage } from "./codec.ts";
+import { decode, encode } from "./codec.ts";
 import {
 	EMPTY_ITEM_ID,
 	ITEM_SLOT_COUNT,
@@ -16,18 +16,11 @@ import {
 } from "./save-schema.ts";
 import { ITEMS_BY_ID, renderItemBrowser, renderMutations, renderPerks } from "./sections.ts";
 
-/** What the console snippet's export downloads: each SharedObject's localStorage entry, keyed as the game keys it. */
-interface LocalStorageBackup {
-	format: "cocx-ts-localstorage";
-	version: 1;
-	/** Key `["/","CoC_1"]` → the stored text: AMF3 bytes one character per byte, or JSON from older builds. */
-	saves: Record<string, string>;
+/** The file that's open. */
+interface Opened {
+	fileName: string;
+	root: SaveFile;
 }
-
-/** The file that's open. A backup holds many slots; one of them is being edited. */
-type Opened =
-	| { kind: "coc"; fileName: string; root: SaveFile }
-	| { kind: "backup"; fileName: string; backup: LocalStorageBackup; key: string; data: SaveData };
 
 /**
  * Fields the game reads back from the top level of `data` when it loads. str, tou, spe, int, wis and lib aren't among
@@ -81,68 +74,16 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 function editedData(): SaveData {
 	if (!opened) throw new Error("No save is open");
-	return opened.kind === "coc" ? opened.root.data : opened.data;
-}
-
-/** The save slots in a backup, with a label for each. CoC_Main and other shared objects aren't characters. */
-function backupSlots(backup: LocalStorageBackup): { key: string; label: string }[] {
-	const slots: { key: string; label: string }[] = [];
-	for (const [key, text] of Object.entries(backup.saves)) {
-		let name: unknown;
-		try {
-			name = JSON.parse(key)[1];
-		}
-		catch {
-			continue;
-		}
-		if (typeof name !== "string" || name === "CoC_Main") continue;
-		let label = name;
-		try {
-			const data = decodeStorage(text);
-			if (!data.exists) continue;
-			label += ` — ${data.short ?? "?"}, level ${data.level ?? "?"}, day ${data.days ?? "?"}`;
-		}
-		catch {
-			label += " (unreadable)";
-		}
-		slots.push({ key, label });
-	}
-	return slots.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+	return opened.root.data;
 }
 
 async function openFile(file: File): Promise<void> {
 	const bytes = new Uint8Array(await file.arrayBuffer());
-	// A backup is JSON, so it starts with "{"; AMF3 starts with its object marker, 0x0A.
-	if (bytes[0] === 0x7b) {
-		const backup = JSON.parse(new TextDecoder().decode(bytes)) as LocalStorageBackup;
-		if (backup.format !== "cocx-ts-localstorage" || typeof backup.saves !== "object") {
-			throw new Error("This JSON file isn't a backup made with the console snippet.");
-		}
-		const slots = backupSlots(backup);
-		if (!slots.length) throw new Error("The backup holds no save slots.");
-		const picker = $<HTMLSelectElement>("slot");
-		picker.replaceChildren(...slots.map(({ key, label }) => new Option(label, key)));
-		opened = { kind: "backup", fileName: file.name, backup, key: slots[0].key, data: decodeStorage(backup.saves[slots[0].key]) };
-	}
-	else {
-		const root = decode(bytes) as SaveFile;
-		if (!root || typeof root.data !== "object") throw new Error("This file doesn't hold a save.");
-		opened = { kind: "coc", fileName: file.name, root };
-	}
-	render();
-}
-
-/** Writes the slot being edited back into the backup, as the game would store it. */
-function storeSlot(): void {
-	if (opened?.kind !== "backup") return;
-	opened.backup.saves[opened.key] = encodeStorage(opened.data);
-}
-
-function switchSlot(key: string): void {
-	if (opened?.kind !== "backup") return;
-	storeSlot();
-	opened.key = key;
-	opened.data = decodeStorage(opened.backup.saves[key]);
+	// AMF3 starts with its object marker, 0x0A. A "{" is a cocx-saves.json from the console snippet earlier versions had.
+	if (bytes[0] === 0x7b) throw new Error("This is a backup from the console snippet, which the editor no longer opens. Load the save in the game and use Save to File.");
+	const root = decode(bytes) as SaveFile;
+	if (!root || typeof root.data !== "object") throw new Error("This file doesn't hold a save.");
+	opened = { fileName: file.name, root };
 	render();
 }
 
@@ -267,9 +208,6 @@ function render(): void {
 	const data = editedData();
 	editor.hidden = false;
 	$("file-name").textContent = opened.fileName;
-	$("slot-row").hidden = opened.kind !== "backup";
-	$("download-backup").hidden = opened.kind !== "backup";
-	if (opened.kind === "backup") $<HTMLSelectElement>("slot").value = opened.key;
 	$("stats").replaceChildren(renderStats(data));
 	$("perks").replaceChildren(renderPerks(data));
 	$("mutations").replaceChildren(renderMutations(data));
@@ -288,16 +226,8 @@ function download(bytes: BlobPart, name: string, type: string): void {
 
 function downloadCoc(): void {
 	if (!opened) return;
-	// A .coc file wraps the slot's data, as the game's Save to File writes it.
-	const root: SaveFile = opened.kind === "coc" ? opened.root : { data: opened.data };
-	const base = opened.kind === "coc" ? opened.fileName.replace(/\.coc$/i, "") : JSON.parse(opened.key)[1];
-	download(encode(root) as Uint8Array<ArrayBuffer>, `${base}.coc`, "application/octet-stream");
-}
-
-function downloadBackup(): void {
-	if (opened?.kind !== "backup") return;
-	storeSlot();
-	download(JSON.stringify(opened.backup), opened.fileName, "application/json");
+	const base = opened.fileName.replace(/\.coc$/i, "");
+	download(encode(opened.root) as Uint8Array<ArrayBuffer>, `${base}.coc`, "application/octet-stream");
 }
 
 function showError(error: unknown): void {
@@ -320,7 +250,6 @@ $<HTMLInputElement>("file").addEventListener("change", async (event) => {
 		showError(error);
 	}
 });
-$<HTMLSelectElement>("slot").addEventListener("change", (event) => switchSlot((event.target as HTMLSelectElement).value));
 $("download-coc").addEventListener("click", () => {
 	try {
 		downloadCoc();
@@ -329,18 +258,3 @@ $("download-coc").addEventListener("click", () => {
 		showError(error);
 	}
 });
-$("download-backup").addEventListener("click", () => {
-	try {
-		downloadBackup();
-	}
-	catch (error) {
-		showError(error);
-	}
-});
-for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
-	button.addEventListener("click", async () => {
-		await navigator.clipboard.writeText($(button.dataset.copy!).textContent ?? "");
-		button.textContent = "Copied";
-		setTimeout(() => (button.textContent = "Copy"), 1500);
-	});
-}
