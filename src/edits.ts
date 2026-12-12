@@ -75,3 +75,36 @@ export function addToInventory(data: SaveData, id: string, quantity: number): nu
 	slot.quantity = quantity;
 	return n;
 }
+
+/** The value at a dotted path such as "skin.base.type", or undefined when any step is missing. */
+export function getPath(data: object, path: string): unknown {
+	let value: any = data;
+	for (const key of path.split(".")) {
+		if (value === null || typeof value !== "object") return undefined;
+		value = value[key];
+	}
+	return value;
+}
+
+/**
+ * Writes `value` at each path whose place already exists: the object it goes in is there, and holds that key or a
+ * value of the same kind. The game keeps many body parts twice, as an object (`facePart: {type}`) it loads, and as an
+ * older top-level key (`faceType`) it writes for older builds, so both are kept in step. A path whose object is
+ * missing is skipped rather than created, and a key holding something else (`arms` is an object in some saves and a
+ * number in others) is left alone. Returns how many places were written.
+ */
+export function setPaths(data: object, paths: string[], value: unknown): number {
+	let written = 0;
+	for (const path of paths) {
+		const keys = path.split(".");
+		const last = keys.pop()!;
+		const parent = keys.length ? getPath(data, keys.join(".")) : data;
+		if (parent === null || typeof parent !== "object") continue;
+		const current = (parent as any)[last];
+		if (current !== undefined && current !== null && typeof current !== typeof value) continue;
+		if (current === undefined && keys.length === 0) continue;
+		(parent as any)[last] = value;
+		written++;
+	}
+	return written;
+}

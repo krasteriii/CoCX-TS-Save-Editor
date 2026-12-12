@@ -52,3 +52,18 @@ test("the game data lists perks, super perks, mutations and items, with story it
 	assert.deepEqual(GAME_DATA.items.find((item) => item.id === "CanineP")?.races, ["Dog"], "a canine pepper turns you into a dog");
 	assert.ok(GAME_DATA.items.find((item) => item.id === "Reptlum")?.races?.includes("Lizard"));
 });
+
+test("a body part's type is written to its object and to its older top-level key, and nowhere it doesn't exist", async () => {
+	const { getPath, setPaths } = await import("../src/edits.ts");
+	const { data } = jay();
+	assert.equal(setPaths(data, ["facePart.type", "faceType"], 6), 2);
+	assert.equal(getPath(data, "facePart.type"), 6);
+	assert.equal(data.faceType, 6);
+	// Jay keeps arms as an object, so a path that expects the number there is left alone.
+	assert.equal(setPaths(data, ["arms.type", "arms", "armType"], 5), 2);
+	assert.deepEqual({ ...(data.arms as object) }, { type: 5 });
+	assert.equal(setPaths(data, ["noSuchPart.type", "noSuchKey"], 1), 0);
+	assert.ok(!("noSuchKey" in data));
+	const copy = decode(encode({ data })) as SaveFile;
+	assert.equal(getPath(copy.data, "facePart.type"), 6);
+});

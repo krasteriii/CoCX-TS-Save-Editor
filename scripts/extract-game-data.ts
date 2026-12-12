@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import type { GameData, GameItem, GameMutation, GamePerk } from "../src/game-data.ts";
+import type { GameData, GameItem, GameMutation, GamePerk, GameType } from "../src/game-data.ts";
 
 const [cocxTs, upstream] = process.argv.slice(2).map((path) => resolve(path));
 if (!cocxTs || !upstream) {
@@ -311,14 +311,51 @@ const MIN_RACE_GAIN = 4;
 
 items.sort((a, b) => a.category.localeCompare(b.category) || a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
 
+// --- Appearance ----------------------------------------------------------------------------------------------------
+
+/** A body part's types as the game lists them. A name two types share gets the type's id after it. */
+function typeList(list: any[]): GameType[] {
+	const types = list.filter(Boolean).map((type: any) => ({ value: Number(type.value), id: String(type.id ?? ""), name: plain(String(type.name ?? type.id)) }));
+	const names = types.map((type) => type.name);
+	return types.map(({ value, id, name }) => ({ value, name: names.indexOf(name) !== names.lastIndexOf(name) && id ? `${name} (${id.toLowerCase()})` : name }));
+}
+const cockTypes = (Object.values(game.CockTypesEnum) as any[])
+	.filter((value) => value && typeof value === "object" && "Index" in value)
+	.sort((a, b) => a.Index - b.Index)
+	.map((value) => ({ value: value.Index, name: plain(String(value.DisplayName || value.Name)) }));
+const appearance: Record<string, GameType[]> = {
+	hair: typeList(game.Hair.Types),
+	hairStyle: typeList(game.Hair.Styles),
+	beard: typeList(game.Beard.Types),
+	face: typeList(game.Face.Types),
+	eyes: typeList(game.Eyes.Types),
+	ears: typeList(game.Ears.Types),
+	tongue: typeList(game.Tongue.Types),
+	horns: typeList(game.Horns.Types),
+	antennae: typeList(game.Antennae.Types),
+	gills: typeList(game.Gills.Types),
+	arms: typeList(game.Arms.Types),
+	claws: typeList(game.Claws.Types),
+	lowerBody: typeList(game.LowerBody.Types),
+	rearBody: typeList(game.RearBody.Types),
+	tail: typeList(game.Tail.Types),
+	wings: typeList(game.Wings.Types),
+	skin: typeList(game.Skin.SkinTypes),
+	skinCoverage: typeList(game.Skin.CoverageTypes),
+	materials: typeList(game.BodyMaterial.Types),
+	cock: cockTypes,
+	vagina: typeList(game.VaginaClass.Types),
+};
+
 const data: GameData = {
 	source: `CoCX ${plain(String(coc.ver ?? "")).replace(/\s*\(\s*\)$/, "")}`.trim(),
 	perks,
 	mutations,
 	items,
+	appearance,
 };
 // One entry per line, so a game update shows up in a diff as the entries it changed.
 const lines = (list: unknown[]) => list.map((entry) => `\t\t${JSON.stringify(entry)}`).join(",\n");
-writeFileSync(OUTPUT, `{\n\t"source": ${JSON.stringify(data.source)},\n\t"perks": [\n${lines(perks)}\n\t],\n\t"mutations": [\n${lines(mutations)}\n\t],\n\t"items": [\n${lines(items)}\n\t]\n}\n`);
+writeFileSync(OUTPUT, `{\n\t"source": ${JSON.stringify(data.source)},\n\t"perks": [\n${lines(perks)}\n\t],\n\t"mutations": [\n${lines(mutations)}\n\t],\n\t"items": [\n${lines(items)}\n\t],\n\t"appearance": {\n${Object.entries(appearance).map(([part, types]) => `\t\t${JSON.stringify(part)}: ${JSON.stringify(types)}`).join(",\n")}\n\t}\n}\n`);
 console.log(`Wrote ${OUTPUT.pathname}: ${perks.length} perks (${perks.filter((p) => p.group === "super").length} super), ${mutations.length} mutations, ${items.length} items (${items.filter((i) => i.risky).length} hidden by default)`);
 process.exit(0);

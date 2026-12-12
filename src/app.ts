@@ -14,6 +14,7 @@ import {
 	STAT_STORE_KEYS,
 	type StoredStat,
 } from "./save-schema.ts";
+import { renderAppearance } from "./appearance.ts";
 import { ITEMS_BY_ID, renderItemBrowser, renderMutations, renderPerks } from "./sections.ts";
 
 /** The file that's open. */
@@ -38,7 +39,6 @@ const FIELDS: { group: string; fields: { key: string; label: string; type: "numb
 			{ key: "perkPoints", label: "Perk points", type: "number" },
 			{ key: "superPerkPoints", label: "Super perk points", type: "number" },
 			{ key: "ascensionPerkPoints", label: "Ascension perk points", type: "number" },
-			{ key: "femininity", label: "Femininity", type: "number" },
 			{ key: "days", label: "Day", type: "number" },
 			{ key: "hours", label: "Hour", type: "number" },
 		],
@@ -209,6 +209,7 @@ function render(): void {
 	editor.hidden = false;
 	$("file-name").textContent = opened.fileName;
 	$("stats").replaceChildren(renderStats(data));
+	$("appearance").replaceChildren(renderAppearance(data));
 	$("perks").replaceChildren(renderPerks(data));
 	$("mutations").replaceChildren(renderMutations(data));
 	const redrawInventory = () => $("inventory").replaceChildren(renderInventory(data), renderItemIds(data));
