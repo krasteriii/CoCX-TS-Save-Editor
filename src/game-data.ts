@@ -49,12 +49,20 @@ export interface GameItem {
 	races?: string[];
 }
 
+/** One type of a body part (or a hair style, a skin coverage...): the number saves store, and its name. */
+export interface GameType {
+	value: number;
+	name: string;
+}
+
 export interface GameData {
 	/** The game version the data was read from. */
 	source: string;
 	perks: GamePerk[];
 	mutations: GameMutation[];
 	items: GameItem[];
+	/** Body part types by part: face, eyes, arms, lowerBody, tail, skin, materials, cock, vagina... */
+	appearance: Record<string, GameType[]>;
 }
 
 export const GAME_DATA = json as GameData;

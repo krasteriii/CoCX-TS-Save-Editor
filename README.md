@@ -12,6 +12,11 @@ Until it's built, the page says so.
 
 Beyond the numbers, the page edits:
 
+- **Appearance**: height, femininity, tone, thickness, hips, butt, hair and beard length, leg, horn and tail counts; the
+  type of each body part (hair, face, eyes, ears, tongue, horns, antennae, gills, arms, claws, lower body, rear body,
+  tail, wings, skin and its covering), with the game's own names for each type; the colors of each body material; and
+  the existing breasts, cocks and vaginas. A body part the game keeps twice (`facePart.type` and the older `faceType`)
+  is written to both. It sets types only: no transformation runs.
 - **Perks and super perks**: the character's perks with their four values, and a search to add any perk the game has,
   filtered by kind (level-up perks, super perks, story and race perks). Added perks skip their requirements.
 - **Mutations**: each organ slot with its mutations and a tier for each (a mutation is a perk whose `value1` is its tier).
