@@ -1,0 +1,18 @@
+{
+  // Type-checking only. Nothing is compiled: Node strips the types and runs the .ts files directly, which is why only
+  // "erasable" syntax is allowed (no enums, namespaces or constructor parameter properties).
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2022", "dom"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "test"]
+}

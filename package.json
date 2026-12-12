@@ -1,0 +1,18 @@
+{
+  "name": "cocx-ts-save-editor",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A save editor for CoCX-TS: reads and writes .coc files and the saves CoCX-TS keeps in localStorage.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.0"
+  }
+}
