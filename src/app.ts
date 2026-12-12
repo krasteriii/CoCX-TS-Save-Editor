@@ -286,6 +286,9 @@ function showError(error: unknown): void {
 	$("error").textContent = error instanceof Error ? error.message : String(error);
 }
 
+// index.html shows a "the script didn't load" message here until the script runs.
+showError("");
+
 $<HTMLInputElement>("file").addEventListener("change", async (event) => {
 	const file = (event.target as HTMLInputElement).files?.[0];
 	if (!file) return;

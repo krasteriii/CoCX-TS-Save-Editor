@@ -10,10 +10,11 @@
   "scripts": {
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
     "typecheck": "tsc",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "esbuild src/app.ts --bundle --format=iife --target=es2022 --outfile=dist/app.js"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.0"
   }
 }
